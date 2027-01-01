@@ -62,7 +62,9 @@ float sunlit = 1.;
     sunlit = mix( a, mix( b, c, out1 ), out0 );
   }
   #endif
+  #ifndef OUTDOOR
   if ( uHallO.w > .5 ) { vec3 q_ = hallSpot( cameraPosition + vWorldRay ); if ( inHall( q_ ) ) sunlit = hallSun( q_ ); }
+  #endif
   directLight.color *= sunlit;
   #ifdef SUN_SHADE
   directLight.color *= SUN_SHADE;
@@ -98,6 +100,7 @@ ${b.slice(f)}`,a.lights_fragment_maps=`${a.lights_fragment_maps}
       lamps += vec3( .105, .125, .165 ) * uNight * mix( .5, 1., open_ ) * ( .7 + .3 * worldN.y );
       iblIrradiance += lamps;
     }
+    #ifndef OUTDOOR
     if ( uHallO.w > .5 ) {
       vec3 q_ = hallSpot( worldP );
       if ( inHall( q_ ) ) {
@@ -105,6 +108,7 @@ ${b.slice(f)}`,a.lights_fragment_maps=`${a.lights_fragment_maps}
         radiance = hallSeen( q_, hallTurn( transpose( mat3( viewMatrix ) ) * reflect( - geometryViewDir, geometryNormal ) ), material.roughness );
       }
     }
+    #endif
   }
 #endif`,a.lights_physical_fragment=`
 #ifdef SNOW
@@ -145,7 +149,9 @@ float shadeFar( sampler2DShadow m, vec2 size, vec3 c ) {
 #endif
 uniform vec3 uSunDir, uStreet, uBeamTo; uniform vec4 uBeamAt; uniform sampler2D uOpen; uniform float uOpenHalf, uNight;
 uniform float uSnow;
+#ifndef OUTDOOR
 ${d}
+#endif
 float snowSeed( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
 float snowGrain( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3. - 2. * f ); return mix( mix( snowSeed( i ), snowSeed( i + vec2( 1., 0. ) ), f.x ), mix( snowSeed( i + vec2( 0., 1. ) ), snowSeed( i + 1. ), f.x ), f.y ); }
 float skyOpen( vec3 p, vec3 n ) {
@@ -166,7 +172,7 @@ vec3 lampsAt( vec3 p, vec3 n ) {
     c += vec3( 1., .95, .86 ) * uBeamAt.w * beam * max( dot( n, - b ), 0. ) * 60. / ( 14. + l * l * .32 );
   }
   return c;
-}`,a.fog_fragment=""},"X",0,e,"Y",0,function(a={},c,d=""){let e=new b.aV(a);return e.onBeforeCompile=a=>{f(a),c?.(a)},e.customProgramCacheKey=()=>`lit ${d}`,e},"c",0,{low:{dpr:1,shadow:[1024,1024,2048],paint:[1024,1024,1024,2048],photo:512,treeNear:20,treeMid:60,impostor:64,grass:!1,samples:2,ao:!1,mirror:!1,city:.55,near:.6},high:{dpr:1.75,shadow:[2048,2048,4096],paint:[2048,2048,2048,4096],photo:1024,treeNear:42,treeMid:120,impostor:128,grass:!0,samples:4,ao:!0,mirror:!0,city:1,near:1}},"l",0,function(a){e.uMatColor.value=a.color,e.uMatRelief.value=a.relief,e.uMat.value=a.facts,e.uMatRough.value=a.rough},"m",0,function(a,b="1.",c=!1){return a.defines={...a.defines,SNOW:b,...c?{SNOW_OPEN:1}:{}},a},"x",0,class{half;low;high;dir;lights;right;up;at;middle;shade;constructor(a,c,d,e,f){this.half=d,this.low=e,this.high=f,this.dir=new b.cE(0,1,0),this.right=new b.cE,this.up=new b.cE,this.at=new b.cE,this.middle=new b.cE(1/0,0,0),this.shade={at:new b.cE,r:0,dir:this.dir},this.lights=c.shadow.map((c,d)=>{let e=new b.ya(0xffffff,d?1e-4:1);return e.castShadow=!0,e.shadow.mapSize.setScalar(c),e.shadow.autoUpdate=0===d,a.add(e,e.target),e})}set(a){let{dir:c,right:d,up:e}=this;c.copy(a.dir);let[f,,g]=this.lights;f.color.setRGB(a.sun.x,a.sun.y,a.sun.z),d.crossVectors(new b.cE(0,1,0),c).normalize(),e.crossVectors(c,d);let h=(this.low+this.high)/2,i=new b.cE,j=new b.cE;for(let a of[-this.half,this.half])for(let b of[this.low,this.high])for(let f of[-this.half,this.half])i.set(a,b-h,f),j.set(Math.max(j.x,Math.abs(i.dot(d))),Math.max(j.y,Math.abs(i.dot(e))),Math.max(j.z,Math.abs(i.dot(c))));let k=g.shadow.camera;Object.assign(k,{left:-j.x,right:j.x,top:j.y,bottom:-j.y,near:1,far:2*j.z+40}),k.updateProjectionMatrix(),g.target.position.set(0,h,0),g.position.set(0,h,0).addScaledVector(c,j.z+20);let l=2*j.x/g.shadow.mapSize.x;g.shadow.bias=-1.6*l/k.far,g.shadow.normalBias=1.3*l,this.middle.x=1/0}place(a,b,c){let d=2*c/a.shadow.mapSize.x,e=Math.round(b.dot(this.right)/d)*d,f=Math.round(b.dot(this.up)/d)*d;this.at.copy(this.right).multiplyScalar(e).addScaledVector(this.up,f).addScaledVector(this.dir,b.dot(this.dir)),a.target.position.copy(this.at),a.position.copy(this.at).addScaledVector(this.dir,700),a.target.updateMatrixWorld(),a.updateMatrixWorld();let g=a.shadow.camera;(g.right!==c||1400!==g.far)&&(Object.assign(g,{left:-c,right:c,top:c,bottom:-c,near:1,far:1400}),g.updateProjectionMatrix(),a.shadow.bias=-1.5*d/1399,a.shadow.normalBias=.9*d)}follow(a,b){let c=Math.pow(2,Math.ceil(2*Math.log2(b))/2);return this.place(this.lights[0],a,c),this.shade.at.copy(this.at),this.shade.r=c,!(36>this.middle.distanceTo(a))&&(this.middle.copy(a),this.place(this.lights[1],a,Math.max(230,2.2*b)),!0)}dispose(a){for(let b of this.lights)a.remove(b,b.target),b.dispose()}}],99926);let h=["asphalt","block","slab","concrete","grass","litter","soil","cast","plaster","stone","brick","granite","bark","pine","wood","rock"],i=`
+}`,a.fog_fragment=""},"X",0,e,"Y",0,function(a={},c,d=""){let e=new b.aV(a);return e.onBeforeCompile=a=>{f(a),c?.(a)},e.customProgramCacheKey=()=>`lit ${d}`,e},"b",0,function(a){return a.defines={...a.defines,OUTDOOR:""},a},"c",0,{low:{dpr:1,shadow:[1024,1024,2048],paint:[1024,1024,1024,2048],photo:512,treeNear:20,treeMid:60,impostor:64,grass:!1,samples:2,ao:!1,mirror:!1,city:.55,near:.6},high:{dpr:1.75,shadow:[2048,2048,4096],paint:[2048,2048,2048,4096],photo:1024,treeNear:42,treeMid:120,impostor:128,grass:!0,samples:4,ao:!0,mirror:!0,city:1,near:1}},"l",0,function(a){e.uMatColor.value=a.color,e.uMatRelief.value=a.relief,e.uMat.value=a.facts,e.uMatRough.value=a.rough},"m",0,function(a,b="1.",c=!1){return a.defines={...a.defines,SNOW:b,...c?{SNOW_OPEN:1}:{}},a},"x",0,class{half;low;high;dir;lights;right;up;at;middle;shade;constructor(a,c,d,e,f){this.half=d,this.low=e,this.high=f,this.dir=new b.cE(0,1,0),this.right=new b.cE,this.up=new b.cE,this.at=new b.cE,this.middle=new b.cE(1/0,0,0),this.shade={at:new b.cE,r:0,dir:this.dir},this.lights=c.shadow.map((c,d)=>{let e=new b.ya(0xffffff,d?1e-4:1);return e.castShadow=!0,e.shadow.mapSize.setScalar(c),e.shadow.autoUpdate=0===d,a.add(e,e.target),e})}set(a){let{dir:c,right:d,up:e}=this;c.copy(a.dir);let[f,,g]=this.lights;f.color.setRGB(a.sun.x,a.sun.y,a.sun.z),d.crossVectors(new b.cE(0,1,0),c).normalize(),e.crossVectors(c,d);let h=(this.low+this.high)/2,i=new b.cE,j=new b.cE;for(let a of[-this.half,this.half])for(let b of[this.low,this.high])for(let f of[-this.half,this.half])i.set(a,b-h,f),j.set(Math.max(j.x,Math.abs(i.dot(d))),Math.max(j.y,Math.abs(i.dot(e))),Math.max(j.z,Math.abs(i.dot(c))));let k=g.shadow.camera;Object.assign(k,{left:-j.x,right:j.x,top:j.y,bottom:-j.y,near:1,far:2*j.z+40}),k.updateProjectionMatrix(),g.target.position.set(0,h,0),g.position.set(0,h,0).addScaledVector(c,j.z+20);let l=2*j.x/g.shadow.mapSize.x;g.shadow.bias=-1.6*l/k.far,g.shadow.normalBias=1.3*l,this.middle.x=1/0}place(a,b,c){let d=2*c/a.shadow.mapSize.x,e=Math.round(b.dot(this.right)/d)*d,f=Math.round(b.dot(this.up)/d)*d;this.at.copy(this.right).multiplyScalar(e).addScaledVector(this.up,f).addScaledVector(this.dir,b.dot(this.dir)),a.target.position.copy(this.at),a.position.copy(this.at).addScaledVector(this.dir,700),a.target.updateMatrixWorld(),a.updateMatrixWorld();let g=a.shadow.camera;(g.right!==c||1400!==g.far)&&(Object.assign(g,{left:-c,right:c,top:c,bottom:-c,near:1,far:1400}),g.updateProjectionMatrix(),a.shadow.bias=-1.5*d/1399,a.shadow.normalBias=.9*d)}follow(a,b){let c=Math.pow(2,Math.ceil(2*Math.log2(b))/2);return this.place(this.lights[0],a,c),this.shade.at.copy(this.at),this.shade.r=c,!(36>this.middle.distanceTo(a))&&(this.middle.copy(a),this.place(this.lights[1],a,Math.max(230,2.2*b)),!0)}dispose(a){for(let b of this.lights)a.remove(b,b.target),b.dispose()}}],99926);let h=["asphalt","block","slab","concrete","grass","litter","soil","cast","plaster","stone","brick","granite","bark","pine","wood","rock"],i=`
 uniform sampler2DArray uMatColor, uMatRelief; uniform vec4 uMat[${h.length}]; uniform float uMatRough[${h.length}];
 ${h.map((a,b)=>`#define M_${a.toUpperCase()} ${b}`).join("\n")}
 /** q는 m 단위 위치, dx\xb7dy는 그 화면 기울기. tint는 색의 비율, relief는 xy 기울기와 z 거칠기 비율 */
